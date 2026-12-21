@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797751283618,
+      "tag": "0000_create_store_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797751366360,
+      "tag": "0001_product_images_public_read",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A handpicked affiliate product displayed on Zed Store.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display title of the product.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional short description of the product.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "niche": {
+          "type": "string",
+          "description": "Optional niche label or sub-category tag (e.g., Wireless Audio, Casual Sneakers).",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "brand": {
+          "type": "string",
+          "description": "Optional product brand name (e.g., boAt, Samsung, Nike).",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "price": {
+          "type": "number",
+          "description": "Current price in INR."
+        },
+        "original_price": {
+          "type": "number",
+          "description": "Optional original MRP in INR, or null."
+        },
+        "images": {
+          "type": "array",
+          "description": "1 to 8 HTTPS image URLs, local /images/ demo asset paths, or Firestore-backed /api/public/fb-image/{imageId} paths."
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Product category slug (built-in or admin-created)."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["amazon", "flipkart", "meesho"],
+          "description": "Affiliate store platform."
+        },
+        "affiliate_url": {
+          "type": "string",
+          "pattern": "^https?://\\S+$",
+          "minLength": 8,
+          "maxLength": 2000,
+          "description": "External affiliate purchase URL."
+        },
+        "is_featured": {
+          "type": "boolean",
+          "description": "Whether the product appears in Featured products."
+        },
+        "is_trending": {
+          "type": "boolean",
+          "description": "Whether the product appears in Trending deals."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "price",
+        "original_price",
+        "images",
+        "category",
+        "platform",
+        "affiliate_url",
+        "is_featured",
+        "is_trending",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A store product category created by the admin.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "URL-safe category slug."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Display label shown in filters and product cards."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "Optional tombstone flag used when a built-in starter category is deleted by the admin."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server-assigned timestamp of the latest rename or visibility change."
+        }
+      },
+      "required": ["value", "label", "created_at"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Visitor inquiry or new product listing request submitted on the About page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Sender name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "description": "Sender email address."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Message body."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned submission timestamp."
+        }
+      },
+      "required": ["name", "email", "message", "created_at"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Document whose ID equals the UID of a store administrator.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "description": "Verified email of the admin user."
+        },
+        "granted_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "granted_at"]
+    },
+    "ShowcaseSettings": {
+      "title": "ShowcaseSettings",
+      "description": "Controls which category, brand, and platform appear in the continuously travelling images strip.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "description": "Category slug to showcase, or empty string for all categories.",
+          "minLength": 0,
+          "maxLength": 50
+        },
+        "brand": {
+          "type": "string",
+          "description": "Optional brand keyword to showcase, or empty string for all brands.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["", "amazon", "flipkart", "meesho"],
+          "description": "Optional platform filter, or empty string for all platforms."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the latest update."
+        }
+      },
+      "required": ["category", "brand", "platform", "updated_at"]
+    },
+    "DemoSeed": {
+      "title": "DemoSeed",
+      "description": "Tracks whether starter demo products have been seeded into /products once.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "True once the starter demo products have been created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the latest update."
+        }
+      },
+      "required": ["seeded", "updated_at"]
+    },
+    "DailyAnalytics": {
+      "title": "DailyAnalytics",
+      "description": "Daily website visit and affiliate Buy button click counters keyed by UTC date (YYYY-MM-DD).",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "UTC date key (YYYY-MM-DD)."
+        },
+        "visits": {
+          "type": "integer",
+          "description": "Count of unique-session storefront visits recorded on this date."
+        },
+        "clicks": {
+          "type": "integer",
+          "description": "Count of outbound affiliate Buy button clicks recorded on this date."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the latest counter increment."
+        }
+      },
+      "required": ["date", "visits", "clicks", "updated_at"]
+    },
+    "ProductImage": {
+      "title": "ProductImage",
+      "description": "Compressed product image stored directly in Firestore (immutable once created).",
+      "type": "object",
+      "properties": {
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/webp", "image/jpeg", "image/png"],
+          "description": "Validated raster image MIME type."
+        },
+        "dataBase64": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 750000,
+          "description": "Compressed image binary encoded as base64 without data-URI prefix."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Binary byte length of the stored image."
+        },
+        "width": {
+          "type": "integer",
+          "description": "Optional resized pixel width."
+        },
+        "height": {
+          "type": "integer",
+          "description": "Optional resized pixel height."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned upload timestamp."
+        }
+      },
+      "required": ["mimeType", "dataBase64", "sizeBytes", "created_at"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable affiliate product catalog; writable only by verified store admins."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable product categories (including rename/hidden overrides for starter categories); writable only by verified store admins."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Write-only contact form inbox for visitors; readable and deletable only by verified store admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Store administrator allowlist keyed by Firebase Auth UID; readable/writable only by existing verified store admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShowcaseSettings" },
+      "description": "Publicly readable storefront configuration docs (showcase for Travelling Strip settings; demo_seed for starter demo seeding flag matching DemoSeed schema); writable only by verified store admins."
+    },
+    "/analytics_daily/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyAnalytics" },
+      "description": "Write-by-+1 daily site visit and Buy click counters; readable and deletable only by verified store admins."
+    },
+    "/product_images/{imageId}": {
+      "schema": { "$ref": "#/entities/ProductImage" },
+      "description": "Public-get immutable compressed product images; list/create/delete restricted to verified store admins."
+    }
+  }
+}

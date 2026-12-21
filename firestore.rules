@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 50 && slug.matches('^[a-z0-9][a-z0-9_\\-]*$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string
+        && dateKey.size() == 10
+        && dateKey.matches('^(202[5-9]|20[3-9][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && !dateKey.matches('^.*-(02-(3[01])|(04|06|09|11)-31)$');
+    }
+
+    function isNonBlankString(value, minLen, maxLen) {
+      return value is string
+        && value.size() >= minLen
+        && value.size() <= maxLen
+        && value.matches('.*\\S.*');
+    }
+
+    function isValidImageRef(url) {
+      return url is string
+        && url.size() >= 8
+        && url.size() <= 2000
+        && (
+          (url.matches('^https://[^\\s"\'<>]+$') && !url.matches('^https://[^/?#]*@.*'))
+          || url.matches('^/images/[a-zA-Z0-9][a-zA-Z0-9._-]*\\.(jpg|jpeg|png|webp|avif)$')
+          || url.matches('^/api/public/fb-image/[a-zA-Z0-9_\\-]{8,64}$')
+        );
+    }
+
+    function allImagesValid(images) {
+      return images is list
+        && images.size() >= 1
+        && images.size() <= 8
+        && isValidImageRef(images[0])
+        && (images.size() < 2 || isValidImageRef(images[1]))
+        && (images.size() < 3 || isValidImageRef(images[2]))
+        && (images.size() < 4 || isValidImageRef(images[3]))
+        && (images.size() < 5 || isValidImageRef(images[4]))
+        && (images.size() < 6 || isValidImageRef(images[5]))
+        && (images.size() < 7 || isValidImageRef(images[6]))
+        && (images.size() < 8 || isValidImageRef(images[7]));
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'sajan21072008@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidProduct(data) {
+      return isNonBlankString(data.name, 1, 200)
+        && data.description is string && data.description.size() <= 2000
+        && (!('niche' in data) || (data.niche is string && data.niche.size() <= 80))
+        && (!('brand' in data) || (data.brand is string && data.brand.size() <= 60))
+        && data.price is number && data.price >= 0 && data.price <= 99999999
+        && (data.original_price == null || (data.original_price is number && data.original_price >= 0 && data.original_price <= 99999999))
+        && allImagesValid(data.images)
+        && isValidSlug(data.category)
+        && data.platform is string && data.platform in ['amazon', 'flipkart', 'meesho']
+        && data.affiliate_url is string && data.affiliate_url.size() >= 8 && data.affiliate_url.size() <= 2000
+        && data.affiliate_url.matches('^https?://[^\\s"\'<>]+$')
+        && !data.affiliate_url.matches('^https?://[^/?#]*@.*')
+        && data.is_featured is bool
+        && data.is_trending is bool
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return isValidSlug(data.value)
+        && isNonBlankString(data.label, 1, 50)
+        && (!('hidden' in data) || data.hidden is bool)
+        && data.created_at is timestamp
+        && (!('updated_at' in data) || data.updated_at is timestamp);
+    }
+
+    function isValidContactMessage(data) {
+      return isNonBlankString(data.name, 1, 100)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 255
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isNonBlankString(data.message, 1, 2000)
+        && data.created_at is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 255
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.granted_at is timestamp;
+    }
+
+    function isValidShowcaseSettings(data) {
+      return (data.category == '' || isValidSlug(data.category))
+        && data.brand is string && data.brand.size() <= 60
+        && data.platform is string && data.platform in ['', 'amazon', 'flipkart', 'meesho']
+        && data.updated_at is timestamp;
+    }
+
+    function isValidDemoSeed(data) {
+      return data.seeded is bool
+        && data.updated_at is timestamp;
+    }
+
+    function isValidProductImage(data) {
+      return data.mimeType is string && data.mimeType in ['image/webp', 'image/jpeg', 'image/png']
+        && data.dataBase64 is string && data.dataBase64.size() >= 16 && data.dataBase64.size() <= 750000
+        && data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 600000
+        && (!('width' in data) || (data.width is int && data.width >= 1 && data.width <= 2000))
+        && (!('height' in data) || (data.height is int && data.height >= 1 && data.height <= 2000))
+        && data.created_at is timestamp;
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+
+      allow create: if isSignedIn()
+        && isValidId(productId)
+        && incoming().keys().hasAll([
+          'name',
+          'description',
+          'price',
+          'original_price',
+          'images',
+          'category',
+          'platform',
+          'affiliate_url',
+          'is_featured',
+          'is_trending',
+          'created_at',
+          'updated_at'
+        ])
+        && incoming().keys().hasOnly([
+          'name',
+          'description',
+          'niche',
+          'brand',
+          'price',
+          'original_price',
+          'images',
+          'category',
+          'platform',
+          'affiliate_url',
+          'is_featured',
+          'is_trending',
+          'created_at',
+          'updated_at'
+        ])
+        && isValidProduct(incoming())
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+
+      allow update: if isValidProduct(incoming())
+        && isSignedIn()
+        && isValidId(productId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'niche',
+          'brand',
+          'price',
+          'original_price',
+          'images',
+          'category',
+          'platform',
+          'affiliate_url',
+          'is_featured',
+          'is_trending',
+          'updated_at'
+        ])
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(productId) && isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+
+      allow create: if isSignedIn()
+        && isValidSlug(categoryId)
+        && incoming().keys().hasAll(['value', 'label', 'created_at'])
+        && incoming().keys().hasOnly(['value', 'label', 'hidden', 'created_at', 'updated_at'])
+        && isValidCategory(incoming())
+        && incoming().value == categoryId
+        && incoming().created_at == request.time
+        && (!('updated_at' in incoming()) || incoming().updated_at == request.time)
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidSlug(categoryId)
+        && isValidCategory(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'hidden', 'updated_at'])
+        && incoming().value == existing().value
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    match /contact_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isValidId(messageId)
+        && incoming().keys().hasAll(['name', 'email', 'message', 'created_at'])
+        && incoming().keys().hasOnly(['name', 'email', 'message', 'created_at'])
+        && isValidContactMessage(incoming())
+        && incoming().created_at == request.time;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(messageId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && incoming().keys().hasAll(['email', 'granted_at'])
+        && incoming().keys().hasOnly(['email', 'granted_at'])
+        && isValidAdminRole(incoming())
+        && incoming().granted_at == request.time
+        && isAdmin();
+
+      allow update: if isValidAdminRole(incoming())
+        && isSignedIn()
+        && isValidId(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
+        && incoming().granted_at == existing().granted_at
+        && isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId == 'showcase' || settingId == 'demo_seed';
+      allow list: if false;
+
+      allow create: if isSignedIn() && isAdmin() && (
+        (
+          settingId == 'showcase'
+          && incoming().keys().hasAll(['category', 'brand', 'platform', 'updated_at'])
+          && incoming().keys().hasOnly(['category', 'brand', 'platform', 'updated_at'])
+          && isValidShowcaseSettings(incoming())
+          && incoming().updated_at == request.time
+        ) || (
+          settingId == 'demo_seed'
+          && incoming().keys().hasAll(['seeded', 'updated_at'])
+          && incoming().keys().hasOnly(['seeded', 'updated_at'])
+          && isValidDemoSeed(incoming())
+          && incoming().updated_at == request.time
+        )
+      );
+
+      allow update: if isSignedIn() && isAdmin() && (
+        (
+          settingId == 'showcase'
+          && incoming().keys().hasAll(['category', 'brand', 'platform', 'updated_at'])
+          && incoming().keys().hasOnly(['category', 'brand', 'platform', 'updated_at'])
+          && isValidShowcaseSettings(incoming())
+          && incoming().updated_at == request.time
+        ) || (
+          settingId == 'demo_seed'
+          && incoming().keys().hasAll(['seeded', 'updated_at'])
+          && incoming().keys().hasOnly(['seeded', 'updated_at'])
+          && isValidDemoSeed(incoming())
+          && incoming().updated_at == request.time
+        )
+      );
+
+      allow delete: if isSignedIn() && (settingId == 'showcase' || settingId == 'demo_seed') && isAdmin();
+    }
+
+    match /analytics_daily/{dateKey} {
+      allow get: if isSignedIn() && isValidDateKey(dateKey) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isValidDateKey(dateKey)
+        && incoming().keys().hasAll(['date', 'visits', 'clicks', 'updated_at'])
+        && incoming().keys().hasOnly(['date', 'visits', 'clicks', 'updated_at'])
+        && incoming().date == dateKey
+        && incoming().visits is int
+        && incoming().clicks is int
+        && (
+          (incoming().visits == 1 && incoming().clicks == 0)
+          || (incoming().visits == 0 && incoming().clicks == 1)
+        )
+        && incoming().updated_at == request.time;
+
+      allow update: if isValidDateKey(dateKey)
+        && incoming().keys().hasAll(['date', 'visits', 'clicks', 'updated_at'])
+        && incoming().keys().hasOnly(['date', 'visits', 'clicks', 'updated_at'])
+        && incoming().date == existing().date
+        && incoming().visits is int && incoming().visits <= 10000000
+        && incoming().clicks is int && incoming().clicks <= 10000000
+        && (
+          (incoming().visits == existing().visits + 1 && incoming().clicks == existing().clicks)
+          || (incoming().clicks == existing().clicks + 1 && incoming().visits == existing().visits)
+        )
+        && incoming().updated_at == request.time;
+
+      allow delete: if isSignedIn() && isValidDateKey(dateKey) && isAdmin();
+    }
+
+    match /product_images/{imageId} {
+      allow get: if isValidId(imageId) && imageId.size() >= 8 && imageId.size() <= 64;
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(imageId)
+        && imageId.size() >= 8 && imageId.size() <= 64
+        && incoming().keys().hasAll(['mimeType', 'dataBase64', 'sizeBytes', 'created_at'])
+        && incoming().keys().hasOnly(['mimeType', 'dataBase64', 'sizeBytes', 'width', 'height', 'created_at'])
+        && isValidProductImage(incoming())
+        && incoming().created_at == request.time
+        && isAdmin();
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(imageId) && imageId.size() >= 8 && imageId.size() <= 64 && isAdmin();
+    }
+  }
+}
